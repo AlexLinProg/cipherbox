@@ -36,3 +36,15 @@ def chi_squared(text):
         expected = ENGLISH[ch] * n / 100
         score += (counts[ch] - expected) ** 2 / expected
     return score
+
+
+def crack_caesar(text):
+    """Try all 26 shifts. Returns list of (shift, score, plaintext), best first."""
+    from . import caesar
+
+    results = []
+    for shift in range(26):
+        plain = caesar.decrypt(text, shift)
+        results.append((shift, chi_squared(plain), plain))
+    results.sort(key=lambda r: r[1])
+    return results
