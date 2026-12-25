@@ -48,3 +48,34 @@ def crack_caesar(text):
         results.append((shift, chi_squared(plain), plain))
     results.sort(key=lambda r: r[1])
     return results
+
+
+ENGLISH_IC = 0.066
+RANDOM_IC = 1 / 26
+
+
+def index_of_coincidence(text):
+    """Chance that two random letters of text are the same."""
+    found = letters(text)
+    n = len(found)
+    if n < 2:
+        return 0.0
+    counts = Counter(found)
+    return sum(c * (c - 1) for c in counts.values()) / (n * (n - 1))
+
+
+def guess_key_length(text, max_len=12):
+    """Returns list of (length, avg IC of columns), best first."""
+    found = "".join(letters(text))
+    scores = []
+    for length in range(1, max_len + 1):
+        columns = [found[i::length] for i in range(length)]
+        if min(len(c) for c in columns) < 2:
+            break
+        avg = sum(index_of_coincidence(c) for c in columns) / length
+        scores.append((length, avg))
+    if not scores:
+        return []
+    # multiples of the real length score just as high, so prefer the short one
+    best = max(ic for _, ic in scores)
+    return sorted(scores, key=lambda s: (s[1] < best * 0.9, -s[1] if s[1] < best * 0.9 else s[0]))
