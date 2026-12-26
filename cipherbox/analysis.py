@@ -79,3 +79,21 @@ def guess_key_length(text, max_len=12):
     # multiples of the real length score just as high, so prefer the short one
     best = max(ic for _, ic in scores)
     return sorted(scores, key=lambda s: (s[1] < best * 0.9, -s[1] if s[1] < best * 0.9 else s[0]))
+
+
+def crack_vigenere(text, max_len=12, key_length=None):
+    """Returns (key, plaintext). Needs a few hundred letters to work well."""
+    from . import vigenere
+
+    found = "".join(letters(text))
+    if not found:
+        raise ValueError("no latin letters to work with")
+    if key_length is None:
+        guesses = guess_key_length(text, max_len)
+        key_length = guesses[0][0] if guesses else 1
+    key = ""
+    for i in range(key_length):
+        column = found[i::key_length]
+        shift = crack_caesar(column)[0][0]
+        key += LOWER[shift]
+    return key, vigenere.decrypt(text, key)
