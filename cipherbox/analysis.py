@@ -78,7 +78,9 @@ def guess_key_length(text, max_len=12):
         return []
     # multiples of the real length score just as high, so prefer the short one
     best = max(ic for _, ic in scores)
-    return sorted(scores, key=lambda s: (s[1] < best * 0.9, -s[1] if s[1] < best * 0.9 else s[0]))
+    good = [s for s in scores if s[1] >= best * 0.9]
+    rest = sorted((s for s in scores if s[1] < best * 0.9), key=lambda s: -s[1])
+    return good + rest
 
 
 def crack_vigenere(text, max_len=12, key_length=None):
