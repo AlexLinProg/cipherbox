@@ -1,7 +1,7 @@
 import argparse
 import sys
 
-from . import atbash, caesar, encodings, vigenere, xor
+from . import analysis, atbash, caesar, encodings, vigenere, xor
 
 CIPHERS = ["caesar", "atbash", "vigenere", "xor"]
 
@@ -42,6 +42,43 @@ def cmd_decode(args):
     print(encodings.decode(args.text, args.encoding).decode("utf-8", "replace"))
 
 
+def cmd_crack(args):
+    if args.cipher == "caesar":
+        results = analysis.crack_caesar(args.text)
+        if args.verbose:
+            print("shift  chi-squared  text")
+            for shift, score, plain in results[:5]:
+                print(f"{shift:>5}  {score:>11.1f}  {plain[:40]}")
+            print()
+        shift, _, plain = results[0]
+        print(f"shift: {shift}")
+        print(plain)
+    elif args.cipher == "vigenere":
+        if args.verbose:
+            print("key length  avg IC")
+            for length, ic in analysis.guess_key_length(args.text)[:5]:
+                print(f"{length:>10}  {ic:.4f}")
+            print(f"(english is about {analysis.ENGLISH_IC}, random letters {analysis.RANDOM_IC:.3f})")
+            print()
+        key, plain = analysis.crack_vigenere(args.text)
+        print(f"key: {key}")
+        print(plain)
+    elif args.cipher == "xor":
+        data = bytes.fromhex(args.text)
+        results = analysis.crack_xor_byte(data)
+        if args.verbose:
+            print(" key  score  text")
+            for key, score, plain in results[:5]:
+                shown = plain.decode("latin-1")[:40] if score != float("inf") else "(not text)"
+                print(f"0x{key:02x}  {score:>5.0f}  {shown!r}")
+            print()
+        key, score, plain = results[0]
+        if score == float("inf"):
+            raise ValueError("no single byte key gives readable text")
+        print(f"key: 0x{key:02x}")
+        print(plain.decode("ascii"))
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="cipherbox", description="classic ciphers and encodings")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -58,6 +95,12 @@ def build_parser():
         p.add_argument("encoding", choices=encodings.NAMES)
         p.add_argument("text")
         p.set_defaults(func=func)
+
+    p = sub.add_parser("crack", help="find the key without knowing it")
+    p.add_argument("cipher", choices=["caesar", "vigenere", "xor"])
+    p.add_argument("text", help="for xor give hex")
+    p.add_argument("-v", "--verbose", action="store_true", help="show how the key was found")
+    p.set_defaults(func=cmd_crack)
     return parser
 
 
