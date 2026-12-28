@@ -1,7 +1,7 @@
 import argparse
 import sys
 
-from . import atbash, caesar, vigenere, xor
+from . import atbash, caesar, encodings, vigenere, xor
 
 CIPHERS = ["caesar", "atbash", "vigenere", "xor"]
 
@@ -34,6 +34,14 @@ def cmd_decrypt(args):
     print(run_cipher(args.cipher, args.text, args.key, decrypt=True))
 
 
+def cmd_encode(args):
+    print(encodings.encode(args.text, args.encoding))
+
+
+def cmd_decode(args):
+    print(encodings.decode(args.text, args.encoding).decode("utf-8", "replace"))
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="cipherbox", description="classic ciphers and encodings")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -43,6 +51,12 @@ def build_parser():
         p.add_argument("cipher", choices=CIPHERS)
         p.add_argument("text")
         p.add_argument("-k", "--key", help="shift for caesar, word for vigenere and xor")
+        p.set_defaults(func=func)
+
+    for name, func in [("encode", cmd_encode), ("decode", cmd_decode)]:
+        p = sub.add_parser(name, help=f"{name} base16/32/64/85")
+        p.add_argument("encoding", choices=encodings.NAMES)
+        p.add_argument("text")
         p.set_defaults(func=func)
     return parser
 
