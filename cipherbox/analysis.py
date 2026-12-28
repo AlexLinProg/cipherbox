@@ -99,3 +99,30 @@ def crack_vigenere(text, max_len=12, key_length=None):
         shift = crack_caesar(column)[0][0]
         key += LOWER[shift]
     return key, vigenere.decrypt(text, key)
+
+
+def text_score(data):
+    """Score bytes as english text. Lower is better, inf if it can't be text."""
+    try:
+        text = data.decode("ascii")
+    except UnicodeDecodeError:
+        return float("inf")
+    bad = sum(1 for ch in text if not (ch.isprintable() or ch in "\n\r\t"))
+    if bad:
+        return float("inf")
+    score = chi_squared(text)
+    # text with almost no letters or spaces is not english either
+    good = sum(1 for ch in text if ch.isalpha() or ch == " ")
+    return score + (len(text) - good) * 5
+
+
+def crack_xor_byte(data):
+    """Try every single byte key. Returns list of (key, score, plaintext bytes), best first."""
+    from .xor import xor
+
+    results = []
+    for key in range(256):
+        plain = xor(data, bytes([key]))
+        results.append((key, text_score(plain), plain))
+    results.sort(key=lambda r: r[1])
+    return results
