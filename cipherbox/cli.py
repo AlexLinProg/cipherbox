@@ -2,6 +2,7 @@ import argparse
 import sys
 
 from . import analysis, atbash, caesar, encodings, vigenere, xor
+from .detect import detect
 
 CIPHERS = ["caesar", "atbash", "vigenere", "xor"]
 
@@ -79,6 +80,16 @@ def cmd_crack(args):
         print(plain.decode("ascii"))
 
 
+def cmd_detect(args):
+    guesses = detect(args.text)
+    if not guesses:
+        raise ValueError("no idea what this is")
+    for i, g in enumerate(guesses[: args.top], 1):
+        key = f" key={g.key}" if g.key is not None else ""
+        print(f"{i}. {g.cipher}{key}  score {g.score:.1f}  ({g.why})")
+        print(f"   {g.plaintext[:70]}")
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="cipherbox", description="classic ciphers and encodings")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -101,6 +112,11 @@ def build_parser():
     p.add_argument("text", help="for xor give hex")
     p.add_argument("-v", "--verbose", action="store_true", help="show how the key was found")
     p.set_defaults(func=cmd_crack)
+
+    p = sub.add_parser("detect", help="guess the cipher or encoding")
+    p.add_argument("text")
+    p.add_argument("-n", "--top", type=int, default=3, help="how many guesses to show")
+    p.set_defaults(func=cmd_detect)
     return parser
 
 
