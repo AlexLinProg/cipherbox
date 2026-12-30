@@ -1,7 +1,7 @@
 import argparse
 import sys
 
-from . import analysis, atbash, caesar, encodings, vigenere, xor
+from . import analysis, atbash, caesar, encodings, explain, vigenere, xor
 from .detect import detect
 
 CIPHERS = ["caesar", "atbash", "vigenere", "xor"]
@@ -90,6 +90,25 @@ def cmd_detect(args):
         print(f"   {g.plaintext[:70]}")
 
 
+def cmd_explain(args):
+    if args.cipher == "caesar":
+        lines = explain.explain_caesar(args.text, int(args.key or 3), args.decrypt)
+    elif args.cipher == "vigenere":
+        if not args.key:
+            raise ValueError("vigenere needs --key")
+        lines = explain.explain_vigenere(args.text, args.key, args.decrypt)
+    elif args.cipher == "atbash":
+        lines = explain.explain_atbash(args.text)
+    else:
+        if not args.key:
+            raise ValueError("xor needs --key")
+        data = bytes.fromhex(args.text) if args.decrypt else args.text
+        lines = explain.explain_xor(data, args.key)
+    print("\n".join(lines))
+    print()
+    print("result:", run_cipher(args.cipher, args.text, args.key, args.decrypt))
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="cipherbox", description="classic ciphers and encodings")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -117,6 +136,13 @@ def build_parser():
     p.add_argument("text")
     p.add_argument("-n", "--top", type=int, default=3, help="how many guesses to show")
     p.set_defaults(func=cmd_detect)
+
+    p = sub.add_parser("explain", help="show every step of encryption")
+    p.add_argument("cipher", choices=CIPHERS)
+    p.add_argument("text")
+    p.add_argument("-k", "--key")
+    p.add_argument("-d", "--decrypt", action="store_true", help="explain decryption instead")
+    p.set_defaults(func=cmd_explain)
     return parser
 
 
