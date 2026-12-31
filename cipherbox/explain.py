@@ -14,9 +14,9 @@ def _letter_steps(text, shifts, sign):
         shift = shifts[i % len(shifts)]
         out = shift_char(ch, sign * shift)
         pos = LOWER.index(ch.lower())
-        new = LOWER.index(out.lower())
+        raw = pos + sign * shift
         op = "+" if sign > 0 else "-"
-        lines.append(f"{ch} ({pos:>2}) {op} {shift:>2} = {new:>2} mod 26 -> {out}")
+        lines.append(f"{ch} ({pos:>2}) {op} {shift:>2} = {raw:>3} mod 26 = {raw % 26:>2} -> {out}")
         i += 1
         if i >= MAX_STEPS:
             lines.append("...")
@@ -30,12 +30,13 @@ def explain_caesar(text, shift, decrypt=False):
 
 
 def explain_vigenere(text, key, decrypt=False):
-    shifts = [LOWER.index(ch) for ch in key.lower() if ch in LOWER]
+    key = [ch for ch in key.lower() if ch in LOWER]
+    shifts = [LOWER.index(ch) for ch in key]
     if not shifts:
         raise ValueError("key must contain at least one latin letter")
     head = [
         "vigenere: caesar with a different shift for each letter, taken from the key",
-        "key " + " ".join(f"{ch}={s}" for ch, s in zip(key.lower(), shifts)),
+        "key " + " ".join(f"{ch}={s}" for ch, s in zip(key, shifts)),
     ]
     return head + _letter_steps(text, shifts, -1 if decrypt else 1)
 
