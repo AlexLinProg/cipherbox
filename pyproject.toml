@@ -15,3 +15,7 @@ cipherbox = "cipherbox.cli:main"
 
 [tool.setuptools]
 packages = ["cipherbox"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
