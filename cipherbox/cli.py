@@ -148,9 +148,12 @@ def build_parser():
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    # "-" means read text from stdin, handy for files and pipes
+    if getattr(args, "text", None) == "-":
+        args.text = sys.stdin.read().rstrip("\n")
     try:
         args.func(args)
-    except ValueError as e:
+    except (ValueError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     return 0
